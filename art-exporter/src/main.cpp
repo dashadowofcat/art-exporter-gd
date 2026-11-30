@@ -1,8 +1,10 @@
 #include "Geode/cocos/base_nodes/CCNode.h"
-#include "Geode/cocos/cocoa/CCGeometry.h"
 #include "Geode/loader/Log.hpp"
+#include "alphalaneous.alphas-ui-pack/nodes/MirrorNode.hpp"
 #include <Geode/Geode.hpp>
+#include <Geode/binding/DrawGridLayer.hpp>
 #include <Geode/binding/LevelEditorLayer.hpp>
+
 
 using namespace geode::prelude;
 
@@ -11,83 +13,41 @@ class $modify(MyEditorUI, EditorUI) {
 
 	void onExportButtonPressed(CCObject*) {
 
-		int width = Mod::get()->getSettingValue<int>("image-width");
-		int height = Mod::get()->getSettingValue<int>("image-height");
+		// int width = Mod::get()->getSettingValue<int>("image-width");
+		// int height = Mod::get()->getSettingValue<int>("image-height");
 		auto savePath = Mod::get()->getSettingValue<asp::fs::Path>("save-path") / "exported.png";
 
-		auto rt = CCRenderTexture::create(width, height, CCTexture2DPixelFormat::kCCTexture2DPixelFormat_AI88);
-
-		rt->beginWithClear(0, 0, 0, 0);
-		
 		auto objects = this->getSelectedObjects();
+		this->deselectAll();
+
+		CCNode* nodeToRender = LevelEditorLayer::get()->getChildByID("main-node")->getChildByID("batch-layer");
+
 		
-		log::info("-------------");
+		nodeToRender->DrawGridLayer::getChildByType()->setVisible(false);
+		nodeToRender->setContentSize({200, 200});
 
-		CCPoint bottomLeft = {std::numeric_limits<float>::max(), std::numeric_limits<float>::max()};
-		CCPoint topRight = {std::numeric_limits<float>::min(), std::numeric_limits<float>::min()};
-		
-		CCNode* batchNode = LevelEditorLayer::get()->getChildByID("main-node")->getChildByID("batch-layer");
 
-		CCPoint originalPos = batchNode->getPosition();
-		float originalSize = batchNode->getScale();
-
-		batchNode->setPosition({0, 0});
-		batchNode->setScale(1);
-		
-		for (const auto& gameObject : CCArrayExt<GameObject*>(objects)) {
-			bottomLeft = visitAndGetNodeSize(gameObject, bottomLeft, false);
-			topRight = visitAndGetNodeSize(gameObject, topRight, true);
-		}
-
-		log::info("bl {}", bottomLeft);
-
-		for (const auto& gameObject : CCArrayExt<GameObject*>(objects)) {
-			gameObject->setPosition(gameObject->getPosition() - bottomLeft);
-			log::info("{}", gameObject->getPosition());
-		}
-
-		log::info("{}", rt->getSprite()->getTexture()->getContentSize());
-
-		for (const auto& gameObject : CCArrayExt<GameObject*>(objects)) {
-			gameObject->visit();
-			log::info("visited");
-		}
-
-		// for (const auto& gameObject : CCArrayExt<GameObject*>(objects)) {
-		// 	gameObject->setPosition(gameObject->getPosition() + bottomLeft);
+		// for (auto obj : nodeToRender->getChildrenExt()){
+		// 	for (auto selected : CCArrayExt<GameObject*>(objects)){
+		// 		if(selected->getParent() != obj) obj->setVisible(false);
+		// 	}
 		// }
-		
-		// batchNode->setPosition(batchOriginal);
-		// batchNode->setScale(originalSize);
 
-		rt->end();
 
-		auto img = rt->newCCImage();
+		auto renderNode = alpha::ui::MirrorNode::create(nodeToRender);
+
+		auto img = renderNode->captureImage();
 
 		if (img->saveToFile(savePath.string().c_str())) {
 			FLAlertLayer::create("Info", "it works!!", "OK")->show();
 		}
 
-		img->release();
-	}
+		// for (auto obj : nodeToRender->getChildrenExt()){
+		// 	obj->setVisible(true);
+		// }
 
-	CCPoint visitAndGetNodeSize(CCNode* node, CCPoint currentPoint, bool topRight){
-		CCPoint cornerWS = topRight ? node->getPosition() + node->getContentSize() : node->getPosition();
-
-		if (topRight) {
-			currentPoint.x = std::max(currentPoint.x, cornerWS.x);
-			currentPoint.y = std::max(currentPoint.y, cornerWS.y);
-		}
-		else {
-			currentPoint.x = std::min(currentPoint.x, cornerWS.x);
-			currentPoint.y = std::min(currentPoint.y, cornerWS.y);
-		}
-
-		for (const auto& child : node->getChildrenExt()){
-			currentPoint = visitAndGetNodeSize(child, currentPoint, topRight);
-		}
-		
-		return currentPoint;
+		nodeToRender->DrawGridLayer::getChildByType()->setVisible(true);
+		nodeToRender->setContentSize({0, 0});
 	}
 
 	void createMoveMenu() {
@@ -99,4 +59,6 @@ class $modify(MyEditorUI, EditorUI) {
 		auto cols = GameManager::sharedState()->getIntGameVariable("0050");
 		m_editButtonBar->reloadItems(rows, cols);
 	}
+
+	
 };

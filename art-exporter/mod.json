@@ -12,7 +12,8 @@
 	"developer": "Shadowofcat",
 	"description": "",
 	"dependencies": {
-		"geode.node-ids": ">=v1.23.3"
+		"geode.node-ids": ">=v1.23.3",
+		"alphalaneous.alphas-ui-pack": ">=v1.5.0-beta.2"
 	},
 	"resources": {
 		"spritesheets": {
