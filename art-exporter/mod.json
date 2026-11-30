@@ -1,0 +1,45 @@
+{
+	"geode": "6.0.0",
+	"gd": {
+		"win": "2.2091",
+		"android": "2.2091",
+		"mac": "2.2091",
+		"ios": "2.2091"
+	},
+	"id": "shadowofcat.art-exporter",
+	"name": "art-exporter",
+	"version": "v1.0.0",
+	"developer": "Shadowofcat",
+	"description": "",
+	"dependencies": {
+		"geode.node-ids": ">=v1.23.3"
+	},
+	"resources": {
+		"spritesheets": {
+			"modSheet": [
+				"resources/*.png"
+			]
+		}
+	},
+	"settings": {
+		"image-width": {
+			"type": "int",
+			"default": 1200,
+			"name": "Width",
+			"min": 100,
+			"max": 4000
+		},
+		"image-height": {
+			"type": "int",
+			"default": 1200,
+			"name": "Height",
+			"min": 100,
+			"max": 4000
+		},
+		"save-path": {
+			"type": "folder",
+			"default": "{gd_dir}",
+			"name": "Save path"
+		}
+	}
+}
