@@ -23,19 +23,12 @@
 		}
 	},
 	"settings": {
-		"image-width": {
-			"type": "int",
-			"default": 1200,
-			"name": "Width",
-			"min": 100,
-			"max": 4000
-		},
-		"image-height": {
-			"type": "int",
-			"default": 1200,
-			"name": "Height",
-			"min": 100,
-			"max": 4000
+		"padding": {
+			"type": "float",
+			"default": 10,
+			"name": "padding",
+			"min": 1,
+			"max": 100
 		},
 		"save-path": {
 			"type": "folder",

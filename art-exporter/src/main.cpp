@@ -1,38 +1,89 @@
 #include "Geode/cocos/base_nodes/CCNode.h"
+#include "Geode/cocos/cocoa/CCGeometry.h"
 #include "Geode/loader/Log.hpp"
 #include "alphalaneous.alphas-ui-pack/nodes/MirrorNode.hpp"
 #include <Geode/Geode.hpp>
 #include <Geode/binding/DrawGridLayer.hpp>
+#include <Geode/binding/GameObject.hpp>
 #include <Geode/binding/LevelEditorLayer.hpp>
+#include <arc/future/Future.hpp>
+#include <arc/time/Sleep.hpp>
 
 
 using namespace geode::prelude;
 
 #include <Geode/modify/EditorUI.hpp>
 class $modify(MyEditorUI, EditorUI) {
+	
+	void onExportButtonPressed(CCObject*) {	
+		std::vector<Ref<GameObject>> selected;
+		for (auto obj : CCArrayExt<GameObject*>(this->getSelectedObjects())) {
+			selected.push_back(obj);
+		}
 
-	void onExportButtonPressed(CCObject*) {
-
-		// int width = Mod::get()->getSettingValue<int>("image-width");
-		// int height = Mod::get()->getSettingValue<int>("image-height");
-		auto savePath = Mod::get()->getSettingValue<asp::fs::Path>("save-path") / "exported.png";
-
-		auto objects = this->getSelectedObjects();
 		this->deselectAll();
 
-		CCNode* nodeToRender = LevelEditorLayer::get()->getChildByID("main-node")->getChildByID("batch-layer");
+		this->runAction(CCSequence::create(
+			CCDelayTime::create(0.05f),
+			CallFuncExt::create([this, selected = std::move(selected)] {
+				renderObjects(selected);
+			}),
+			nullptr
+		));
+	}
+
+	void renderObjects(std::vector<Ref<GameObject>> const& selected){
+
+		float padding = Mod::get()->getSettingValue<float>("padding");
+		auto savePath = Mod::get()->getSettingValue<asp::fs::Path>("save-path") / "exported.png";
+
+		auto editor = LevelEditorLayer::get();
+
+		CCNode* nodeToRender = editor->getChildByID("main-node")->getChildByID("batch-layer");
+
+		// pre render
+
+		auto originalScale = nodeToRender->getScale();
+		nodeToRender->setScale(1);
+
+		auto originalPosition = nodeToRender->getPosition();
+		nodeToRender->setPosition(0, 0);
 
 		
+		for (auto obj : CCArrayExt<GameObject*>(editor->m_objects)){
+			
+			bool same = false;
+			
+			for (auto selectedObj : CCArrayExt<GameObject*>(selected)){
+				if(selectedObj == obj) same = true;
+			}
+			
+			obj->setVisible(same);
+		}
+		
+		for (auto obj : nodeToRender->getChildrenExt()){
+			if(obj->getChildrenCount() == 0) obj->setVisible(false);
+		}
+		
+
+		CCPoint bottomLeft = {std::numeric_limits<float>::max(), std::numeric_limits<float>::max()};
+		CCPoint topRight = {std::numeric_limits<float>::min(), std::numeric_limits<float>::min()};
+
+		for (const auto& gameObject : CCArrayExt<GameObject*>(selected)) {
+			bottomLeft = findCorner(gameObject, bottomLeft, false);
+			topRight = findCorner(gameObject, topRight, true);
+		}
+
+		for (auto selectedObj : CCArrayExt<GameObject*>(selected)){
+			selectedObj->setPosition(selectedObj->getPosition() - bottomLeft + CCPoint{padding, padding});
+		}
+
 		nodeToRender->DrawGridLayer::getChildByType()->setVisible(false);
-		nodeToRender->setContentSize({200, 200});
+		nodeToRender->setContentSize(topRight - bottomLeft + CCPoint{padding, padding});
+		
+		// log::info("{}", topRight - bottomLeft);
 
-
-		// for (auto obj : nodeToRender->getChildrenExt()){
-		// 	for (auto selected : CCArrayExt<GameObject*>(objects)){
-		// 		if(selected->getParent() != obj) obj->setVisible(false);
-		// 	}
-		// }
-
+		//rendering
 
 		auto renderNode = alpha::ui::MirrorNode::create(nodeToRender);
 
@@ -42,12 +93,26 @@ class $modify(MyEditorUI, EditorUI) {
 			FLAlertLayer::create("Info", "it works!!", "OK")->show();
 		}
 
-		// for (auto obj : nodeToRender->getChildrenExt()){
-		// 	obj->setVisible(true);
-		// }
+		// post render
+
+		for (auto obj : CCArrayExt<GameObject*>(editor->m_objects)){
+			obj->setVisible(true);
+		}
+
+		for (auto obj : nodeToRender->getChildrenExt()){
+			if(obj->getChildrenCount() == 0) obj->setVisible(true);
+		}
+
+		for (auto selectedObj : CCArrayExt<GameObject*>(selected)){
+			selectedObj->setPosition(selectedObj->getPosition() + bottomLeft - CCPoint{padding, padding});
+		}
 
 		nodeToRender->DrawGridLayer::getChildByType()->setVisible(true);
 		nodeToRender->setContentSize({0, 0});
+
+		nodeToRender->setScale(originalScale);
+
+		nodeToRender->setPosition(originalPosition);
 	}
 
 	void createMoveMenu() {
@@ -60,5 +125,19 @@ class $modify(MyEditorUI, EditorUI) {
 		m_editButtonBar->reloadItems(rows, cols);
 	}
 
+	CCPoint findCorner(CCNode* node, CCPoint currentPoint, bool topRight){
+		CCPoint cornerWS = topRight ? node->getPosition() + node->getContentSize() : node->getPosition();
+
+		if (topRight) {
+			currentPoint.x = std::max(currentPoint.x, cornerWS.x);
+			currentPoint.y = std::max(currentPoint.y, cornerWS.y);
+		}
+		else {
+			currentPoint.x = std::min(currentPoint.x, cornerWS.x);
+			currentPoint.y = std::min(currentPoint.y, cornerWS.y);
+		}
+		
+		return currentPoint;
+	}
 	
 };
