@@ -83,9 +83,13 @@ class $modify(MyEditorUI, EditorUI) {
 		
 		// log::info("{}", topRight - bottomLeft);
 
+		auto contentSize = topRight - bottomLeft + CCPoint{padding, padding};
+
 		//rendering
 
 		auto renderNode = alpha::ui::MirrorNode::create(nodeToRender);
+
+		renderNode->setViewportSize(contentSize);
 
 		auto img = renderNode->captureImage();
 
