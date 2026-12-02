@@ -1,6 +1,8 @@
 #include "Geode/cocos/base_nodes/CCNode.h"
 #include "Geode/cocos/cocoa/CCGeometry.h"
 #include "Geode/loader/Log.hpp"
+#include "Geode/utils/file.hpp"
+#include "alphalaneous.alphas-ui-pack/Image.hpp"
 #include "alphalaneous.alphas-ui-pack/nodes/MirrorNode.hpp"
 #include <Geode/Geode.hpp>
 #include <Geode/binding/DrawGridLayer.hpp>
@@ -8,6 +10,7 @@
 #include <Geode/binding/LevelEditorLayer.hpp>
 #include <arc/future/Future.hpp>
 #include <arc/time/Sleep.hpp>
+#include <vector>
 
 
 using namespace geode::prelude;
@@ -35,7 +38,10 @@ class $modify(MyEditorUI, EditorUI) {
 	void renderObjects(std::vector<Ref<GameObject>> const& selected){
 
 		float padding = Mod::get()->getSettingValue<float>("padding");
-		auto savePath = Mod::get()->getSettingValue<asp::fs::Path>("save-path") / "exported.png";
+
+		bool separateBlending = Mod::get()->getSettingValue<bool>("separate-blending");
+
+		auto defaultPath = Mod::get()->getSettingValue<asp::fs::Path>("save-path");
 
 		auto editor = LevelEditorLayer::get();
 
@@ -81,21 +87,39 @@ class $modify(MyEditorUI, EditorUI) {
 		nodeToRender->DrawGridLayer::getChildByType()->setVisible(false);
 		nodeToRender->setContentSize(topRight - bottomLeft + CCPoint{padding, padding});
 		
-		// log::info("{}", topRight - bottomLeft);
-
 		auto contentSize = topRight - bottomLeft + CCPoint{padding, padding};
 
 		//rendering
 
+		
 		auto renderNode = alpha::ui::MirrorNode::create(nodeToRender);
-
+		
 		renderNode->setViewportSize(contentSize);
-
-		auto img = renderNode->captureImage();
-
-		if (img->saveToFile(savePath.string().c_str())) {
-			FLAlertLayer::create("Info", "it works!!", "OK")->show();
+		
+		if(separateBlending){
+			for (auto selectedObj : CCArrayExt<GameObject*>(selected)){
+				selectedObj->setVisible(!selectedObj->m_baseOrDetailBlending);
+			}
 		}
+
+		renderNode->render();
+
+		auto solidColorImage = renderNode->captureImage();
+
+		if(separateBlending){
+			for (auto selectedObj : CCArrayExt<GameObject*>(selected)){
+				selectedObj->setVisible(selectedObj->m_baseOrDetailBlending);
+			}
+		}
+
+		renderNode->render();
+
+		auto blendingImage = renderNode->captureImage();
+
+		for (auto selectedObj : CCArrayExt<GameObject*>(selected)){
+			selectedObj->setVisible(true);
+		}
+		
 
 		// post render
 
@@ -117,6 +141,44 @@ class $modify(MyEditorUI, EditorUI) {
 		nodeToRender->setScale(originalScale);
 
 		nodeToRender->setPosition(originalPosition);
+
+
+		// save images
+
+		Ref<alpha::ui::Image> solidColorImageRef = solidColorImage;
+		Ref<alpha::ui::Image> blendingImageRef = blendingImage;
+
+		file::FilePickOptions options {
+        	.defaultPath = defaultPath / "export.png",
+			.filters = {{ "image File", { "*.png" } }}
+		};
+
+		async::spawn(
+        	file::pick(file::PickMode::SaveFile, options),
+			[solidColorImageRef, blendingImageRef, separateBlending](Result<std::optional<asp::fs::Path>> result) {
+				if (!result) return;
+
+				auto opt = std::move(result).unwrap();
+				if (!opt) return;
+
+				std::filesystem::path solidPath = opt->string();
+				solidPath.replace_extension(".png");
+
+				std::filesystem::path blendingPath = solidPath;
+				blendingPath.replace_filename(solidPath.stem().string() + "_blending.png");
+
+				if(separateBlending){
+					if (solidColorImageRef->saveToFile(solidPath.string().c_str()) && blendingImageRef->saveToFile(blendingPath.string().c_str())) {
+						FLAlertLayer::create("Info", "image saved successfully!!", "OK")->show();
+					}
+				}
+				else{
+					if (solidColorImageRef->saveToFile(solidPath.string().c_str())) {
+						FLAlertLayer::create("Info", "image saved successfully!!", "OK")->show();
+					}
+				}
+			}
+			);
 	}
 
 	void createMoveMenu() {
