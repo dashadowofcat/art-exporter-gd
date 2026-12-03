@@ -84,10 +84,11 @@ class $modify(MyEditorUI, EditorUI) {
 			selectedObj->setPosition(selectedObj->getPosition() - bottomLeft + CCPoint{padding, padding});
 		}
 
+		auto contentSize = topRight - bottomLeft + (CCPoint{padding, padding} * 2);
+
 		nodeToRender->DrawGridLayer::getChildByType()->setVisible(false);
-		nodeToRender->setContentSize(topRight - bottomLeft + CCPoint{padding, padding});
+		nodeToRender->setContentSize(contentSize);
 		
-		auto contentSize = topRight - bottomLeft + CCPoint{padding, padding};
 
 		//rendering
 
@@ -178,7 +179,17 @@ class $modify(MyEditorUI, EditorUI) {
 					}
 				}
 			}
-			);
+		);
+
+		// reselect
+
+		auto array = CCArray::create();
+
+		for (auto const& obj : selected) {
+			array->addObject(obj);
+		}
+
+		selectObjects(array, false);
 	}
 
 	void createMoveMenu() {
