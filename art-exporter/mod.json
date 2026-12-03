@@ -13,7 +13,8 @@
 	"description": "",
 	"dependencies": {
 		"geode.node-ids": ">=v1.23.3",
-		"alphalaneous.alphas-ui-pack": ">=v1.5.0-beta.2"
+		"alphalaneous.alphas-ui-pack": ">=v1.5.0-beta.2",
+		"alphalaneous.editortab_api" : ">=v3.0.0-beta.9"
 	},
 	"resources": {
 		"spritesheets": {

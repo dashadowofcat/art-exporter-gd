@@ -5,12 +5,11 @@
 #include "alphalaneous.alphas-ui-pack/Image.hpp"
 #include "alphalaneous.alphas-ui-pack/nodes/MirrorNode.hpp"
 #include <Geode/Geode.hpp>
-#include <Geode/binding/DrawGridLayer.hpp>
-#include <Geode/binding/GameObject.hpp>
-#include <Geode/binding/LevelEditorLayer.hpp>
+#include <Geode/Bindings.hpp>
 #include <arc/future/Future.hpp>
 #include <arc/time/Sleep.hpp>
 #include <vector>
+#include <alphalaneous.editortab_api/API.hpp>
 
 
 using namespace geode::prelude;
@@ -192,16 +191,6 @@ class $modify(MyEditorUI, EditorUI) {
 		selectObjects(array, false);
 	}
 
-	void createMoveMenu() {
-		EditorUI::createMoveMenu();
-
-		auto* btn = this->getSpriteButton("Screenshot 2023-10-27 195418.png"_spr, menu_selector(MyEditorUI::onExportButtonPressed), nullptr, 0.9f);
-		m_editButtonBar->m_buttonArray->addObject(btn);
-		auto rows = GameManager::sharedState()->getIntGameVariable("0049");
-		auto cols = GameManager::sharedState()->getIntGameVariable("0050");
-		m_editButtonBar->reloadItems(rows, cols);
-	}
-
 	CCPoint findCorner(CCNode* node, CCPoint currentPoint, bool topRight){
 		CCPoint cornerWS = topRight ? node->getPosition() + node->getContentSize() : node->getPosition();
 
@@ -216,5 +205,24 @@ class $modify(MyEditorUI, EditorUI) {
 		
 		return currentPoint;
 	}
+
+	bool init(LevelEditorLayer* editorLayer) {
+        if (!EditorUI::init(editorLayer)) return false;
+
+        auto editMode = alpha::editor_tabs::getMode(alpha::editor_tabs::Edit);
+
+        auto btn = alpha::editor_tabs::createEditButton(
+            CCSprite::createWithSpriteFrameName("Screenshot 2023-10-27 195418.png"_spr),
+            1,
+            [this] (CCMenuItemSpriteExtra* sender) {
+                onExportButtonPressed(sender);
+            }
+        );
+
+        auto editTab = editMode->getTab("edit");
+        editTab->getNode()->addItem(btn);
+
+        return true;
+    }
 	
 };
